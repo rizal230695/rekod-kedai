@@ -168,3 +168,9 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; 
 .tag.kurang { background: var(--warn-bg); color: #8A4B00; border: 1px solid var(--warn-line); }
 .progress { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .progress > span { display: block; height: 100%; background: var(--teal); transition: width .2s; }
+
+/* Gambar produk */
+.product-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
+.thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; }
+.gambar-besar { width: 120px; height: 120px; border-radius: 14px; object-fit: cover; flex: none; }
+.gambar-kosong { background: var(--line); display: block; }

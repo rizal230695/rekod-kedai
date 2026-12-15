@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Top, Sheet, go, parseMoney, toast } from '../components/ui.jsx';
 import Pengimbas from '../components/Pengimbas.jsx';
+import GambarProduk from '../components/GambarProduk.jsx';
 import { useStore, aktif, add } from '../lib/store.js';
 import { CARA_BAYAR, KATEGORI_BELANJA } from '../lib/schema.js';
 import { rm, toLocalString } from '../lib/format.js';
@@ -96,6 +97,7 @@ function Jualan() {
               const q = qty[p.id] || 0;
               return (
                 <button key={p.id} className={`product ${q ? 'on' : ''}`} onClick={() => setQty({ ...qty, [p.id]: q + 1 })} aria-label={`${p.nama}, ${rm(p.harga)}${q ? `, ${q} dipilih` : ''}`}>
+                  {p.gambar && <GambarProduk id={p.gambar} className="product-img" />}
                   <span className="n">{p.nama}</span>
                   <span className="p">{rm(p.harga)}</span>
                   <span className="q">{q ? `x ${q}` : ''}</span>

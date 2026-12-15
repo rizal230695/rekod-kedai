@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Top, Sheet, go, parseMoney, toast } from '../components/ui.jsx';
 import Pengimbas from '../components/Pengimbas.jsx';
+import GambarProduk from '../components/GambarProduk.jsx';
+import { letakGambar, buangGambar } from '../lib/gambar.js';
 import { useStore, aktif, add, update, remove } from '../lib/store.js';
 import { rm } from '../lib/format.js';
 
@@ -28,6 +30,7 @@ export default function Produk() {
         <div className="list">
           {produk.map((p) => (
             <button key={p.id} className="item" style={{ background: 'none', border: 'none', borderBottom: '1px solid #EEF0EC', textAlign: 'left', width: '100%' }} onClick={() => setEdit(p)}>
+              {p.gambar && <GambarProduk id={p.gambar} className="thumb" />}
               <div className="grow">
                 <span className="t">{p.nama}</span>
                 <span className="s">
@@ -54,6 +57,17 @@ function ProdukForm({ p, semua, onDone }) {
   const [aktifP, setAktif] = useState(p ? Number(p.aktif) !== 0 : true);
   const [imbas, setImbas] = useState(false);
   const [cadangan, setCadangan] = useState('');
+  const [fail, setFail] = useState(null); // gambar baharu yang dipilih, belum disimpan
+  const [buang, setBuang] = useState(false);
+  const [preview, setPreview] = useState('');
+  const [simpan2, setSimpan2] = useState(false);
+  useEffect(() => {
+    if (!fail) return setPreview('');
+    const u = URL.createObjectURL(fail);
+    setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [fail]);
+  const adaGambar = Boolean(fail) || (Boolean(p?.gambar) && !buang);
   const h = parseMoney(harga);
   const valid = nama.trim() && h >= 0 && harga !== '';
   const kodSama = kodBar && semua.find((x) => x.kodBar === kodBar.trim() && x.id !== p?.id);
@@ -74,11 +88,19 @@ function ProdukForm({ p, semua, onDone }) {
   }
 
   async function simpan() {
-    if (!valid) return;
+    if (!valid || simpan2) return;
+    setSimpan2(true);
     const fields = { nama: nama.trim(), harga: h, aktif: aktifP ? 1 : 0, kodBar: kodBar.trim() };
+    let id = p?.id;
     if (p) await update('produk', p.id, fields);
-    else await add('produk', fields);
-    toast('Produk disimpan');
+    else id = (await add('produk', fields)).id;
+    try {
+      if (fail) await letakGambar(id, fail);
+      else if (buang) await buangGambar(id);
+      toast('Produk disimpan');
+    } catch {
+      toast('Produk disimpan, tetapi gambar gagal disimpan. Semak internet dan cuba lagi.');
+    }
     onDone();
   }
 
@@ -96,6 +118,26 @@ function ProdukForm({ p, semua, onDone }) {
         {imbas && <Pengimbas onKod={dapatKod} />}
         {kodSama && <span className="small" style={{ color: 'var(--orange)' }}>Kod bar ini sudah digunakan untuk {kodSama.nama}.</span>}
       </div>
+      <div className="stack" style={{ gap: 8 }}>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>Gambar (pilihan)</span>
+        <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+          {preview ? (
+            <img src={preview} alt="" className="gambar-besar" />
+          ) : adaGambar ? (
+            <GambarProduk id={p.gambar} className="gambar-besar" />
+          ) : (
+            <span className="gambar-besar gambar-kosong" style={{ display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--muted)' }}>Tiada gambar</span>
+          )}
+          <div className="stack" style={{ gap: 6, alignItems: 'flex-start' }}>
+            <label className="btn ghost small">
+              {adaGambar ? 'Tukar gambar' : 'Pilih atau ambil gambar'}
+              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setFail(f); setBuang(false); } }} />
+            </label>
+            {adaGambar && <button className="link-btn danger" onClick={() => { setFail(null); setBuang(true); }}>Buang gambar</button>}
+          </div>
+        </div>
+        <span className="small">Gambar dipaparkan pada butang di skrin jualan. Ia disimpan dalam folder Rekod Kedai di Google Drive anda.</span>
+      </div>
       {p && (
         <label className="row" style={{ fontSize: 14 }}>
           <input type="checkbox" checked={aktifP} onChange={(e) => setAktif(e.target.checked)} style={{ width: 22, height: 22 }} />
@@ -103,7 +145,7 @@ function ProdukForm({ p, semua, onDone }) {
         </label>
       )}
       <span className="small">Menukar harga tidak mengubah jualan yang sudah direkod.</span>
-      <button className="btn primary block" disabled={!valid} onClick={simpan}>Simpan</button>
+      <button className="btn primary block" disabled={!valid || simpan2} onClick={simpan}>{simpan2 ? 'Menyimpan...' : 'Simpan'}</button>
       {p && <button className="link-btn danger" onClick={async () => { await remove('produk', p.id); toast('Produk dipadam'); onDone(); }}>Padam produk</button>}
     </div>
   );

@@ -17,6 +17,7 @@ Projek amal. Versi 0.1 (MVP).
 - Tambah banyak produk sekali gus: tampal senarai (satu produk satu baris), ambil gambar menu atau imbas kod bar. Semua cara dipaparkan dahulu di skrin pratonton sebelum disimpan, dengan tanda produk baru, tukar harga atau sudah ada.
 - Produk juga boleh ditampal terus ke tab Produk dalam Google Sheets (lajur `nama` dan `harga` sahaja). Aplikasi memberi `id` kepada baris itu pada sync seterusnya.
 - Imbas kod bar di skrin jualan: setiap imbasan menambah satu unit. Carian produk muncul bila ada lebih 9 produk.
+- Gambar produk pada butang di skrin jualan, supaya pekerja atau ahli keluarga yang membantu menjual boleh kenal produk dengan cepat.
 
 **Internet diperlukan.** Aplikasi hanya boleh digunakan bila ada sambungan internet. Setiap rekod terus disimpan ke Google Drive kurang sesaat selepas dimasukkan. Bila tiada talian, skrin dikunci dengan mesej "Perlukan sambungan internet".
 
@@ -56,6 +57,7 @@ src/
     senarai.js    baca senarai produk yang ditampal atau dibaca daripada gambar
     ocr.js        baca teks daripada gambar menu (Tesseract.js, dalam peranti)
     kodbar.js     imbas kod bar (BarcodeDetector atau ZXing) dan cari nama di Open Food Facts
+    gambar.js     gambar produk: kecilkan, simpan dalam Drive dan cache dalam peranti
     sample.js     data contoh untuk mod demo
   screens/        satu fail bagi setiap skrin
   components/     ikon, carta, navigasi, skrin kunci
@@ -80,6 +82,10 @@ Semua pengiraan berlaku dalam peranti. Tiada model bahasa besar dan tiada data d
 
 Julat ramalan dikira daripada ralat ramalan satu hari ke hadapan, pada lebih kurang 80% (z = 1.28). Jangkaan stok habis menggunakan kadar guna purata 28 hari terakhir.
 
+### Gambar produk
+
+Gambar tidak disimpan dalam Google Sheets kerana sel Sheets terhad saiznya dan setiap sync akan menjadi berat. Setiap gambar dikecilkan kepada JPEG segi empat 240 piksel dalam telefon, kemudian disimpan sebagai fail dalam folder "Rekod Kedai" di Drive peniaga. Lajur `gambar` dalam tab Produk menyimpan id fail itu. Peranti lain memuat turun gambar sekali sahaja dan menyimpannya dalam IndexedDB. Dalam mod demo, gambar disimpan dalam pelayar dan dinaikkan ke Drive bila peniaga menyambung akaun Google. Gambar lama dipadam dari Drive bila ditukar atau dibuang.
+
 ### Gambar menu dan kod bar
 
 | Ciri | Pustaka (lesen) | Apa yang keluar dari telefon |
@@ -93,6 +99,7 @@ Julat ramalan dikira daripada ralat ramalan satu hari ke hadapan, pada lebih kur
 - Log masuk Google berjaya (13 Dis 2026). Sync rekod ke Sheets, sandaran dan pulih belum disemak satu per satu dengan akaun sebenar.
 - Tampal produk terus ke tab Produk dalam Sheets diuji dengan ujian unit sahaja, belum dengan fail Sheets sebenar.
 - OCR diuji dengan gambar menu bercetak yang jelas. Ketepatan untuk gambar telefon sebenar (cahaya malap, tulisan tangan, papan menu) belum diuji.
+- Gambar produk belum diuji dalam pelayar: pelayan preview dihentikan kerana memori komputer rendah. Build dan ujian unit lulus.
 - Imbas kod bar diuji dengan gambar kod bar EAN-13 di komputer. Kamera telefon sebenar belum diuji. Liputan produk Malaysia dalam Open Food Facts belum disemak.
 - Belum diuji pada telefon sebenar (Android dan iPhone).
 - Tempoh minimum 14 hari untuk ramalan dan nilai alpha 0.3 ialah nilai awal; perlu disemak dengan data peniaga sebenar semasa rintis.
@@ -103,5 +110,6 @@ Lesen MIT. Lihat fail [LICENSE](LICENSE). Sesiapa boleh guna, ubah dan edar semu
 
 ## Log perubahan
 
+- 2026-12-15: Gambar produk pada butang skrin jualan (lajur baharu `gambar`, fail dalam folder Rekod Kedai di Drive). Pengecaman kuih dengan AI ditangguhkan: kos usaha tinggi berbanding manfaat, dan butang bergambar sudah membantu pekerja kenal produk.
 - 2026-12-15: Tambah banyak produk (tampal senarai, gambar menu dengan OCR, imbas kod bar), produk boleh ditambah terus dalam Google Sheets, imbas kod bar dan carian di skrin jualan. Lajur baharu `kodBar` dalam tab Produk. Sebab: peniaga dengan banyak produk perlu masukkan satu demi satu.
 - 2026-12-11: Versi 0.1. MVP lapan modul ikut dokumen konsep dan mockup. Keputusan: aplikasi wajib internet (setiap rekod terus ke Google Drive; skrin dikunci bila tiada talian). Unsur AI dihadkan kepada model ramalan asas.

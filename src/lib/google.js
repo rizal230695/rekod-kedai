@@ -81,18 +81,15 @@ export function signOut() {
 
 export class NeedsSignIn extends Error {}
 
-async function api(url, { method = 'GET', body, query } = {}) {
+// Permintaan ke Google dengan token. Pulangkan Response yang berjaya, atau baling ralat.
+async function authFetch(url, { method = 'GET', query, headers = {}, body } = {}) {
   if (!hasValidToken()) throw new NeedsSignIn('Sila sambung semula akaun Google.');
   const u = new URL(url);
   if (query) for (const [k, v] of Object.entries(query)) {
     if (Array.isArray(v)) v.forEach((x) => u.searchParams.append(k, x));
     else if (v !== undefined) u.searchParams.set(k, v);
   }
-  const res = await fetch(u, {
-    method,
-    headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined
-  });
+  const res = await fetch(u, { method, headers: { Authorization: `Bearer ${accessToken}`, ...headers }, body });
   if (res.status === 401) {
     accessToken = null;
     throw new NeedsSignIn('Sesi Google tamat. Sila sambung semula.');
@@ -107,6 +104,16 @@ async function api(url, { method = 'GET', body, query } = {}) {
     e.status = res.status;
     throw e;
   }
+  return res;
+}
+
+async function api(url, { method = 'GET', body, query } = {}) {
+  const res = await authFetch(url, {
+    method,
+    query,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
   if (res.status === 204) return null;
   return res.json();
 }
@@ -235,6 +242,30 @@ export async function writeAll(spreadsheetId, rowsByCollection) {
   });
   const ranges = COLLECTION_NAMES.map((c) => `${COLLECTIONS[c].sheet}!A${rowsByCollection[c].length + 2}:Z`);
   await api(`${SHEETS}/${spreadsheetId}/values:batchClear`, { method: 'POST', body: { ranges } });
+}
+
+// Gambar produk: fail JPEG kecil dalam folder "Rekod Kedai". Pulangkan id fail Drive.
+export async function uploadGambar(blob, nama) {
+  const folder = await getOrCreateFolder();
+  const meta = { name: `Gambar produk - ${nama || 'tanpa nama'}.jpg`, mimeType: 'image/jpeg', parents: [folder], appProperties: { [APP_KEY]: 'gambar' } };
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+  form.append('file', blob);
+  const res = await authFetch('https://www.googleapis.com/upload/drive/v3/files', {
+    method: 'POST',
+    query: { uploadType: 'multipart', fields: 'id' },
+    body: form
+  });
+  return (await res.json()).id;
+}
+
+export async function downloadGambar(fileId) {
+  const res = await authFetch(`${DRIVE}/files/${fileId}`, { query: { alt: 'media' } });
+  return res.blob();
+}
+
+export async function deleteFile(fileId) {
+  await authFetch(`${DRIVE}/files/${fileId}`, { method: 'DELETE' });
 }
 
 export function spreadsheetUrl(id) {

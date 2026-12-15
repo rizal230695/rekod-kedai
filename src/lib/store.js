@@ -111,6 +111,9 @@ export async function reconnect() {
 // Tukar daripada mod demo kepada Google Drive. Rekod demo dibawa bersama.
 export async function upgradeToGoogle() {
   await setupGoogle(tetapan('namaKedai'));
+  // Gambar produk yang dibuat dalam mod demo dinaikkan ke Drive.
+  const { naikGambarTempatan } = await import('./gambar.js');
+  await naikGambarTempatan().catch(() => {});
 }
 
 export async function logout() {

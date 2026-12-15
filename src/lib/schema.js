@@ -14,7 +14,7 @@ export const COLLECTIONS = {
   },
   produk: {
     sheet: 'Produk',
-    fields: ['id', 'nama', 'harga', 'aktif', 'kodBar', 'updatedAt', 'deleted'],
+    fields: ['id', 'nama', 'harga', 'aktif', 'kodBar', 'gambar', 'updatedAt', 'deleted'],
     numbers: ['harga', 'aktif', 'updatedAt', 'deleted']
   },
   stok: {

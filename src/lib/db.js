@@ -4,7 +4,7 @@ import { openDB } from 'idb';
 import { COLLECTION_NAMES } from './schema.js';
 
 const DB_NAME = 'rekod-kedai';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise;
 
@@ -17,6 +17,8 @@ export function getDb() {
         }
         // meta: maklumat sync dan akaun (bukan data perniagaan, tidak disync ke Sheets).
         if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+        // gambar: salinan gambar produk (Blob), dengan kunci id gambar. Fail asal dalam Google Drive.
+        if (!db.objectStoreNames.contains('gambar')) db.createObjectStore('gambar');
       }
     });
   }
@@ -50,11 +52,24 @@ export async function setMeta(key, value) {
   return (await getDb()).put('meta', value, key);
 }
 
+export async function getGambar(id) {
+  return (await getDb()).get('gambar', id);
+}
+
+export async function putGambar(id, blob) {
+  return (await getDb()).put('gambar', blob, id);
+}
+
+export async function delGambar(id) {
+  return (await getDb()).delete('gambar', id);
+}
+
 // Padam semua data dalam peranti, contohnya bila peniaga log keluar.
 // Data dalam Google Drive tidak terjejas.
 export async function clearDevice() {
   const db = await getDb();
-  const tx = db.transaction([...COLLECTION_NAMES, 'meta'], 'readwrite');
-  for (const name of [...COLLECTION_NAMES, 'meta']) tx.objectStore(name).clear();
+  const stores = [...COLLECTION_NAMES, 'meta', 'gambar'];
+  const tx = db.transaction(stores, 'readwrite');
+  for (const name of stores) tx.objectStore(name).clear();
   await tx.done;
 }
