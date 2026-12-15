@@ -150,3 +150,21 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; 
   .screen.with-nav { padding-bottom: 0; }
   .card, .hero { break-inside: avoid; }
 }
+
+/* Tambah banyak produk, imbas kod bar dan baca gambar menu */
+.textarea { min-height: 150px; height: auto; padding: 12px 14px; line-height: 1.5; font-family: inherit; resize: vertical; }
+.pengimbas { position: relative; border-radius: 14px; overflow: hidden; background: #111; aspect-ratio: 4 / 3; }
+.pengimbas video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pengimbas-garis { position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; background: #EF4444; box-shadow: 0 0 8px #EF4444; }
+.pengimbas-teks { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 14px; }
+.import-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 92px; gap: 8px 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #EEF0EC; }
+.import-row:last-child { border-bottom: none; }
+.import-row .input { height: 44px; font-size: 15px; }
+.import-row .meta { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.import-row input[type='checkbox'] { width: 22px; height: 22px; }
+.tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: var(--line); color: var(--ink-2); }
+.tag.baru { background: var(--teal-soft); color: var(--teal-dark); }
+.tag.harga { background: var(--orange-soft); color: var(--orange); }
+.tag.kurang { background: var(--warn-bg); color: #8A4B00; border: 1px solid var(--warn-line); }
+.progress { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--teal); transition: width .2s; }

@@ -14,6 +14,9 @@ Projek amal. Versi 0.1 (MVP).
 - Amaran: stok hampir habis, hutang pelanggan lewat, hutang perlu dibayar, kos naik, duit tidak cukup.
 - Stok dengan rekod tambah dan guna. Hutang pelanggan dan hutang sendiri, dengan peringatan WhatsApp.
 - Sandaran automatik mingguan ke Google Drive (8 salinan terbaru) dan pulihkan data.
+- Tambah banyak produk sekali gus: tampal senarai (satu produk satu baris), ambil gambar menu atau imbas kod bar. Semua cara dipaparkan dahulu di skrin pratonton sebelum disimpan, dengan tanda produk baru, tukar harga atau sudah ada.
+- Produk juga boleh ditampal terus ke tab Produk dalam Google Sheets (lajur `nama` dan `harga` sahaja). Aplikasi memberi `id` kepada baris itu pada sync seterusnya.
+- Imbas kod bar di skrin jualan: setiap imbasan menambah satu unit. Carian produk muncul bila ada lebih 9 produk.
 
 **Internet diperlukan.** Aplikasi hanya boleh digunakan bila ada sambungan internet. Setiap rekod terus disimpan ke Google Drive kurang sesaat selepas dimasukkan. Bila tiada talian, skrin dikunci dengan mesej "Perlukan sambungan internet".
 
@@ -50,6 +53,9 @@ src/
     reports.js    laporan untung rugi
     forecast.js   model ramalan asas
     alerts.js     amaran dalam bahasa biasa
+    senarai.js    baca senarai produk yang ditampal atau dibaca daripada gambar
+    ocr.js        baca teks daripada gambar menu (Tesseract.js, dalam peranti)
+    kodbar.js     imbas kod bar (BarcodeDetector atau ZXing) dan cari nama di Open Food Facts
     sample.js     data contoh untuk mod demo
   screens/        satu fail bagi setiap skrin
   components/     ikon, carta, navigasi, skrin kunci
@@ -58,7 +64,7 @@ scripts/make-icons.mjs   jana ikon PNG aplikasi
 
 ### Data dalam Google Sheets
 
-Aplikasi mencipta folder "Rekod Kedai" dan satu fail Google Sheets dengan tab Transaksi, Produk, Stok, PergerakanStok, Hutang dan Tetapan. Baris pertama setiap tab ialah nama lajur dan dilindungi dengan amaran. Peniaga boleh membuka dan membaca fail ini sendiri. Lajur dipadankan ikut nama, jadi menyusun semula lajur tidak merosakkan data. Baris tanpa `id` diabaikan dan peniaga diberitahu.
+Aplikasi mencipta folder "Rekod Kedai" dan satu fail Google Sheets dengan tab Transaksi, Produk, Stok, PergerakanStok, Hutang dan Tetapan. Baris pertama setiap tab ialah nama lajur dan dilindungi dengan amaran. Peniaga boleh membuka dan membaca fail ini sendiri. Lajur dipadankan ikut nama, jadi menyusun semula lajur tidak merosakkan data. Baris tanpa `id` dalam tab Produk dan Stok dianggap rekod baharu jika lajur `nama` diisi: aplikasi memberi id dan menulisnya semula ke Sheets. Dalam tab lain, baris tanpa `id` diabaikan dan peniaga diberitahu. Jika dua peranti sync pada saat yang sama sebelum id ditulis, baris itu boleh menjadi dua produk; peniaga boleh memadam salah satu.
 
 Rekod yang dipadam tidak dibuang terus; lajur `deleted` ditetapkan kepada 1 supaya padaman ikut disync ke peranti lain. Baki stok dikira daripada jumlah pergerakan stok, jadi ia kekal betul walaupun dua peranti digunakan.
 
@@ -74,9 +80,20 @@ Semua pengiraan berlaku dalam peranti. Tiada model bahasa besar dan tiada data d
 
 Julat ramalan dikira daripada ralat ramalan satu hari ke hadapan, pada lebih kurang 80% (z = 1.28). Jangkaan stok habis menggunakan kadar guna purata 28 hari terakhir.
 
+### Gambar menu dan kod bar
+
+| Ciri | Pustaka (lesen) | Apa yang keluar dari telefon |
+| --- | --- | --- |
+| Baca gambar menu | Tesseract.js 7 (Apache 2.0), model bahasa Melayu dan Inggeris | Tiada data peniaga. Enjin dan model bahasa dimuat turun dari jsDelivr pada kali pertama. |
+| Imbas kod bar | BarcodeDetector pelayar, atau barcode-detector 3 / zxing-wasm (MIT) | Tiada. Fail `.wasm` dihoskan bersama aplikasi. |
+| Cari nama produk | Open Food Facts (data ODbL) | Nombor kod bar sahaja, untuk produk baharu. |
+
 ## Perkara yang belum diuji
 
-- Sambungan sebenar ke Google Drive dan Google Sheets belum diuji kerana Client ID belum disediakan. Logik sync dan gabung data sudah diuji dengan ujian unit.
+- Log masuk Google berjaya (13 Dis 2026). Sync rekod ke Sheets, sandaran dan pulih belum disemak satu per satu dengan akaun sebenar.
+- Tampal produk terus ke tab Produk dalam Sheets diuji dengan ujian unit sahaja, belum dengan fail Sheets sebenar.
+- OCR diuji dengan gambar menu bercetak yang jelas. Ketepatan untuk gambar telefon sebenar (cahaya malap, tulisan tangan, papan menu) belum diuji.
+- Imbas kod bar diuji dengan gambar kod bar EAN-13 di komputer. Kamera telefon sebenar belum diuji. Liputan produk Malaysia dalam Open Food Facts belum disemak.
 - Belum diuji pada telefon sebenar (Android dan iPhone).
 - Tempoh minimum 14 hari untuk ramalan dan nilai alpha 0.3 ialah nilai awal; perlu disemak dengan data peniaga sebenar semasa rintis.
 
@@ -86,4 +103,5 @@ Lesen MIT. Lihat fail [LICENSE](LICENSE). Sesiapa boleh guna, ubah dan edar semu
 
 ## Log perubahan
 
+- 2026-12-15: Tambah banyak produk (tampal senarai, gambar menu dengan OCR, imbas kod bar), produk boleh ditambah terus dalam Google Sheets, imbas kod bar dan carian di skrin jualan. Lajur baharu `kodBar` dalam tab Produk. Sebab: peniaga dengan banyak produk perlu masukkan satu demi satu.
 - 2026-12-11: Versi 0.1. MVP lapan modul ikut dokumen konsep dan mockup. Keputusan: aplikasi wajib internet (setiap rekod terus ke Google Drive; skrin dikunci bila tiada talian). Unsur AI dihadkan kepada model ramalan asas.

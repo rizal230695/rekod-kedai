@@ -11,6 +11,7 @@ import Ramalan from './screens/Ramalan.jsx';
 import Stok from './screens/Stok.jsx';
 import Hutang from './screens/Hutang.jsx';
 import Produk from './screens/Produk.jsx';
+import ProdukImport from './screens/ProdukImport.jsx';
 import Tetapan from './screens/Tetapan.jsx';
 
 const SCREENS = {
@@ -22,6 +23,7 @@ const SCREENS = {
   stok: Stok,
   hutang: Hutang,
   produk: Produk,
+  'produk-import': ProdukImport,
   tetapan: Tetapan
 };
 

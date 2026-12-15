@@ -14,7 +14,7 @@ export const COLLECTIONS = {
   },
   produk: {
     sheet: 'Produk',
-    fields: ['id', 'nama', 'harga', 'aktif', 'updatedAt', 'deleted'],
+    fields: ['id', 'nama', 'harga', 'aktif', 'kodBar', 'updatedAt', 'deleted'],
     numbers: ['harga', 'aktif', 'updatedAt', 'deleted']
   },
   stok: {
@@ -75,21 +75,77 @@ export function toRow(collection, record) {
   });
 }
 
-// Tukar satu baris Sheets kepada rekod. Pulangkan null jika baris tidak sah,
-// contohnya bila peniaga mengubah fail secara manual dan memadam id.
-export function fromRow(collection, row) {
+// Nombor daripada sel Sheets. Sel nombor sampai sebagai nombor. Sel teks mungkin ditulis
+// peniaga sebagai "RM 3.50", "1,200.50" atau "3,50".
+export function toNumber(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v ?? '').replace(/rm/gi, '').replace(/\s/g, '');
+  if (/^-?\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.');
+  else t = t.replace(/,/g, '');
+  const n = Number(t);
+  return t === '' || Number.isNaN(n) ? NaN : n;
+}
+
+function parseRow(collection, row) {
   const { fields, numbers } = COLLECTIONS[collection];
   const rec = {};
+  const blank = new Set();
   fields.forEach((f, i) => {
     let v = row[i];
-    if (v === undefined || v === null) v = '';
+    if (v === undefined || v === null || String(v).trim() === '') {
+      v = '';
+      blank.add(f);
+    }
     if (numbers.includes(f)) {
-      const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, ''));
-      rec[f] = v === '' || Number.isNaN(n) ? 0 : n;
+      const n = toNumber(v);
+      rec[f] = Number.isNaN(n) ? 0 : n;
     } else {
-      rec[f] = String(v);
+      rec[f] = String(v).trim();
     }
   });
-  if (!rec.id) return null;
-  return rec;
+  return { rec, blank };
+}
+
+// Tukar satu baris Sheets kepada rekod. Pulangkan null jika baris tiada id.
+export function fromRow(collection, row) {
+  const { rec } = parseRow(collection, row);
+  return rec.id ? rec : null;
+}
+
+// Koleksi yang boleh ditambah terus dalam Google Sheets. Peniaga boleh tampal senarai
+// produk atau stok ke dalam tab itu tanpa lajur id; aplikasi akan beri id baharu
+// dan menulisnya semula ke Sheets pada sync seterusnya.
+export const TAMBAH_DALAM_SHEETS = {
+  produk: { perlu: ['nama'], lalai: { aktif: 1 } },
+  stok: { perlu: ['nama'], lalai: {} }
+};
+
+// Tukar semua baris satu tab kepada rekod.
+// Pulangkan { recs, invalid, assigned }: invalid = baris berisi yang diabaikan,
+// assigned = baris baharu yang diberi id (perlu ditulis semula ke Sheets).
+export function rowsToRecords(collection, rows, { now = Date.now(), makeId } = {}) {
+  const auto = TAMBAH_DALAM_SHEETS[collection];
+  const recs = [];
+  let invalid = 0;
+  let assigned = 0;
+  for (const row of rows) {
+    const { rec, blank } = parseRow(collection, row);
+    if (rec.id) {
+      recs.push(rec);
+      continue;
+    }
+    const berisi = row.some((v) => v !== '' && v !== undefined && v !== null && String(v).trim() !== '');
+    if (!berisi) continue;
+    if (auto && makeId && auto.perlu.every((f) => !blank.has(f))) {
+      for (const [f, v] of Object.entries(auto.lalai)) if (blank.has(f)) rec[f] = v;
+      rec.id = makeId();
+      rec.updatedAt = now;
+      rec.deleted = 0;
+      recs.push(rec);
+      assigned++;
+    } else {
+      invalid++;
+    }
+  }
+  return { recs, invalid, assigned };
 }

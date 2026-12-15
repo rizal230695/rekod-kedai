@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Top, go, parseMoney, toast } from '../components/ui.jsx';
+import { Top, Sheet, go, parseMoney, toast } from '../components/ui.jsx';
+import Pengimbas from '../components/Pengimbas.jsx';
 import { useStore, aktif, add } from '../lib/store.js';
 import { CARA_BAYAR, KATEGORI_BELANJA } from '../lib/schema.js';
 import { rm, toLocalString } from '../lib/format.js';
@@ -38,6 +39,19 @@ function Jualan() {
   const [cara, setCara] = useState('tunai');
   const [tarikh, setTarikh] = useState(toLocalString(new Date()));
   const [saving, setSaving] = useState(false);
+  const [cari, setCari] = useState('');
+  const [imbas, setImbas] = useState(false);
+  const adaKod = produk.some((p) => p.kodBar);
+  const q = cari.trim().toLowerCase();
+  const ditunjuk = q ? produk.filter((p) => p.nama.toLowerCase().includes(q)) : produk;
+
+  // Setiap imbasan menambah satu unit produk yang sepadan.
+  function dapatKod(kod) {
+    const p = produk.find((x) => x.kodBar === kod);
+    if (!p) return toast(`Kod bar ${kod} tiada dalam senarai produk`);
+    setQty((lama) => ({ ...lama, [p.id]: (lama[p.id] || 0) + 1 }));
+    toast(`${p.nama} +1`);
+  }
 
   const items = produk.filter((p) => qty[p.id] > 0).map((p) => ({ produkId: p.id, nama: p.nama, qty: qty[p.id], harga: Number(p.harga) }));
   const lainAmt = lain ? parseMoney(lain) : 0;
@@ -68,8 +82,17 @@ function Jualan() {
       {produk.length ? (
         <>
           <span className="sub">Tekan produk untuk tambah. Tekan lagi untuk tambah kuantiti.</span>
+          {(produk.length > 9 || adaKod) && (
+            <div className="row" style={{ gap: 8 }}>
+              {produk.length > 9 && (
+                <input className="input" type="search" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari produk" aria-label="Cari produk" style={{ flex: 1 }} />
+              )}
+              {adaKod && <button className="btn ghost" onClick={() => setImbas(true)}>Imbas</button>}
+            </div>
+          )}
+          {q && !ditunjuk.length && <span className="small">Tiada produk sepadan dengan "{cari}".</span>}
           <div className="grid3">
-            {produk.map((p) => {
+            {ditunjuk.map((p) => {
               const q = qty[p.id] || 0;
               return (
                 <button key={p.id} className={`product ${q ? 'on' : ''}`} onClick={() => setQty({ ...qty, [p.id]: q + 1 })} aria-label={`${p.nama}, ${rm(p.harga)}${q ? `, ${q} dipilih` : ''}`}>
@@ -112,6 +135,10 @@ function Jualan() {
       </div>
 
       <TarikhLain value={tarikh} onChange={setTarikh} />
+
+      <Sheet open={imbas} onClose={() => setImbas(false)} title="Imbas barang yang dijual">
+        {imbas && <Pengimbas berterusan onKod={dapatKod} nota="Setiap imbasan menambah satu unit. Tekan Tutup bila selesai." />}
+      </Sheet>
 
       <div className="footer-bar">
         <div className="between">

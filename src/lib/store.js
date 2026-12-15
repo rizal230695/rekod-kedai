@@ -7,7 +7,7 @@
 // (2 hingga 3 panggilan API), jauh di bawah had Google.
 
 import { useSyncExternalStore } from 'react';
-import { COLLECTIONS, COLLECTION_NAMES, fromRow, toRow } from './schema.js';
+import { COLLECTIONS, COLLECTION_NAMES, rowsToRecords, toRow } from './schema.js';
 import * as db from './db.js';
 import * as g from './google.js';
 import { mergeRecords } from './merge.js';
@@ -149,6 +149,24 @@ export async function add(collection, fields) {
   return rec;
 }
 
+// Tambah banyak rekod sekali gus (contohnya senarai produk yang ditampal). Satu sync sahaja.
+export async function addMany(collection, list) {
+  const now = Date.now();
+  const recs = list.map((fields) => ({ id: newId(), ...fields, updatedAt: now, deleted: 0 }));
+  if (recs.length) await save(collection, recs);
+  return recs;
+}
+
+export async function updateMany(collection, patches) {
+  const now = Date.now();
+  const recs = [];
+  for (const { id, ...patch } of patches) {
+    const old = state.data[collection].find((r) => r.id === id);
+    if (old) recs.push({ ...old, ...patch, updatedAt: now });
+  }
+  if (recs.length) await save(collection, recs);
+}
+
 export async function update(collection, id, patch) {
   const old = state.data[collection].find((r) => r.id === id);
   if (!old) return;
@@ -180,17 +198,6 @@ export function scheduleSync(delay = SYNC_DELAY_MS) {
   timer = setTimeout(() => syncNow().catch(() => {}), delay);
 }
 
-function rowsToRecords(collection, rows) {
-  let invalid = 0;
-  const recs = [];
-  for (const row of rows) {
-    const r = fromRow(collection, row);
-    if (r) recs.push(r);
-    else if (row.some((v) => v !== '' && v !== undefined)) invalid++;
-  }
-  return { recs, invalid };
-}
-
 function sortForSheet(collection, recs) {
   if (collection === 'transaksi' || collection === 'pergerakanStok') {
     return [...recs].sort((a, b) => String(a.tarikh).localeCompare(String(b.tarikh)));
@@ -214,11 +221,12 @@ export async function syncNow() {
     let invalidTotal = 0;
     const merged = {};
     for (const c of COLLECTION_NAMES) {
-      const { recs, invalid } = rowsToRecords(c, remoteRows[c]);
+      // Baris yang ditambah terus dalam Sheets tanpa id diberi id di sini, kemudian ditulis semula.
+      const { recs, invalid, assigned } = rowsToRecords(c, remoteRows[c], { makeId: newId });
       invalidTotal += invalid;
       const m = mergeRecords(state.data[c], recs);
       merged[c] = m.merged;
-      if (m.remoteChanged) needWrite = true;
+      if (m.remoteChanged || assigned) needWrite = true;
     }
     set({ data: merged });
     for (const c of COLLECTION_NAMES) await db.replaceAll(c, merged[c]);
@@ -239,7 +247,7 @@ export async function syncNow() {
       status: 'ok',
       lastSync: now,
       lastBackup,
-      message: invalidTotal ? `${invalidTotal} baris dalam Google Sheets tidak dapat dibaca kerana tiada id. Baris itu diabaikan.` : ''
+      message: invalidTotal ? `${invalidTotal} baris dalam Google Sheets diabaikan kerana maklumat tidak lengkap. Untuk produk dan stok, pastikan lajur nama diisi.` : ''
     });
     if (changeCounter !== startCounter) scheduleSync(SYNC_DELAY_MS);
   } catch (e) {
@@ -289,7 +297,7 @@ export async function restoreBackup(backupId) {
   const now = Date.now();
   const data = {};
   for (const c of COLLECTION_NAMES) {
-    const { recs } = rowsToRecords(c, rows[c]);
+    const { recs } = rowsToRecords(c, rows[c], { makeId: newId });
     const ids = new Set(recs.map((r) => r.id));
     const restored = recs.map((r) => ({ ...r, updatedAt: now }));
     const gone = state.data[c].filter((r) => !ids.has(r.id)).map((r) => ({ ...r, deleted: 1, updatedAt: now }));
