@@ -41,6 +41,16 @@ Untuk menyambung ke Google Drive, ikut [docs/PANDUAN-GOOGLE-CLOUD.md](docs/PANDU
 
 Folder `dist/` ialah laman statik. Ia boleh dihos percuma di GitHub Pages, Cloudflare Pages atau Netlify. Tambah alamat laman tersebut sebagai "Authorized JavaScript origin" dalam Google Cloud Console.
 
+### GitHub Pages
+
+Fail `.github/workflows/deploy.yml` menjalankan ujian, membina aplikasi dan menerbitkan `dist/` ke GitHub Pages setiap kali ada push ke `main`. Ia juga boleh dijalankan sendiri dari tab Actions. Persediaan sekali sahaja:
+
+1. Settings → Pages → Source: pilih "GitHub Actions".
+2. Settings → Secrets and variables → Actions → Variables: tambah `VITE_GOOGLE_CLIENT_ID` dengan Client ID OAuth. Tanpa variable ini, laman berjalan dalam mod demo.
+3. Google Cloud Console: tambah `https://<nama-pengguna>.github.io` (domain sahaja, tanpa nama repo) sebagai "Authorized JavaScript origin".
+
+Laman akan tersedia di `https://<nama-pengguna>.github.io/rekod-kedai/`.
+
 ## Struktur kod
 
 ```
