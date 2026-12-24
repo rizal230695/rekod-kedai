@@ -115,11 +115,10 @@ export async function reconnect() {
 }
 
 // Tukar daripada mod demo kepada Google Drive. Rekod demo dibawa bersama.
+// Gambar produk mod demo dinaikkan oleh pemanggil (naikGambarTempatan dalam gambar.js), kerana
+// gambar.js mengimport store.js dan import balik dari sini akan membentuk kitaran.
 export async function upgradeToGoogle() {
   await setupGoogle(tetapan('namaKedai'));
-  // Gambar produk yang dibuat dalam mod demo dinaikkan ke Drive.
-  const { naikGambarTempatan } = await import('./gambar.js');
-  await naikGambarTempatan().catch(() => {});
 }
 
 export async function logout() {

@@ -3,6 +3,7 @@ import Icon from '../components/Icon.jsx';
 import { Top, Sheet, SyncBadge, download, parseMoney, toast, go } from '../components/ui.jsx';
 import { useStore, tetapan, setTetapan, syncNow, backupNow, listBackups, restoreBackup, upgradeToGoogle, logout, exportCsv, reconnect } from '../lib/store.js';
 import { googleConfigured, spreadsheetUrl } from '../lib/google.js';
+import { naikGambarTempatan } from '../lib/gambar.js';
 import { dayKey, sejakMasa, tarikhPenuh } from '../lib/format.js';
 import { isiDataContoh } from '../lib/sample.js';
 import Privasi from './Privasi.jsx';
@@ -18,6 +19,12 @@ export default function Tetapan() {
   const [privasi, setPrivasi] = useState(false);
   const [keluar, setKeluar] = useState(false);
   const google = akaun?.mode === 'google';
+
+  // Sambung ke Drive, kemudian naikkan gambar produk yang dibuat dalam mod demo.
+  async function sambungGoogle() {
+    await upgradeToGoogle();
+    await naikGambarTempatan().catch(() => {});
+  }
 
   async function run(label, fn, ok) {
     setBusy(label);
@@ -66,7 +73,7 @@ export default function Tetapan() {
         ) : (
           <>
             <span className="small">Dalam mod demo, data hanya ada dalam pelayar ini. Jika telefon hilang atau data pelayar dipadam, rekod akan hilang.</span>
-            <button className="btn primary block" disabled={!googleConfigured() || busy} onClick={() => run('upgrade', upgradeToGoogle, 'Disambung ke Google Drive')}>
+            <button className="btn primary block" disabled={!googleConfigured() || busy} onClick={() => run('upgrade', sambungGoogle, 'Disambung ke Google Drive')}>
               {busy === 'upgrade' ? 'Menyambung...' : 'Sambung Google Drive'}
             </button>
             {!googleConfigured() && <span className="small">Sambungan Google belum disediakan dalam versi ini.</span>}

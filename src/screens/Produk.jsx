@@ -3,6 +3,7 @@ import { Top, Sheet, go, parseMoney, toast } from '../components/ui.jsx';
 import Pengimbas from '../components/Pengimbas.jsx';
 import GambarProduk from '../components/GambarProduk.jsx';
 import { letakGambar, buangGambar } from '../lib/gambar.js';
+import { cariNamaProduk } from '../lib/kodbar.js';
 import { useStore, aktif, add, update, remove } from '../lib/store.js';
 import { rm } from '../lib/format.js';
 
@@ -77,7 +78,6 @@ function ProdukForm({ p, semua, onDone }) {
     setImbas(false);
     if (nama.trim()) return;
     setCadangan('Mencari nama produk...');
-    const { cariNamaProduk } = await import('../lib/kodbar.js');
     const n = await cariNamaProduk(kod);
     if (n) {
       setNama((lama) => lama || n);

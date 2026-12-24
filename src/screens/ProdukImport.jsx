@@ -3,6 +3,7 @@ import { Top, Sheet, go, parseMoney, toast } from '../components/ui.jsx';
 import Pengimbas from '../components/Pengimbas.jsx';
 import { useStore, addMany, updateMany } from '../lib/store.js';
 import { bacaSenarai, padankan } from '../lib/senarai.js';
+import { cariNamaProduk } from '../lib/kodbar.js';
 import { rm } from '../lib/format.js';
 
 // Tambah banyak produk sekali gus: tampal senarai, ambil gambar menu (OCR) atau imbas kod bar.
@@ -54,7 +55,6 @@ export default function ProdukImport() {
     setBaris((l) => [b, ...l]);
     toast(sedia ? `${sedia.nama} sudah ada dalam senarai produk` : 'Kod bar ditambah. Mencari nama produk...');
     if (!sedia) {
-      const { cariNamaProduk } = await import('../lib/kodbar.js');
       const nama = await cariNamaProduk(kod);
       if (nama) setBaris((l) => l.map((x) => (x.key === b.key && !x.nama ? { ...x, nama } : x)));
     }
