@@ -13,7 +13,10 @@ import { COLLECTIONS, COLLECTION_NAMES } from './schema.js';
 export const CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 export const googleConfigured = () => Boolean(CLIENT_ID);
 
-const SCOPES = 'https://www.googleapis.com/auth/drive.file openid email';
+const SKOP_DRIVE = 'https://www.googleapis.com/auth/drive.file';
+const SCOPES = `${SKOP_DRIVE} openid email`;
+export const MESEJ_TIADA_DRIVE =
+  'Kebenaran Google Drive tidak diberi, jadi rekod tidak boleh disimpan. Sila sambung semula dan tanda petak kebenaran Google Drive sebelum tekan Continue.';
 const DRIVE = 'https://www.googleapis.com/drive/v3';
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const APP_KEY = 'rekodkedai';
@@ -23,6 +26,14 @@ let tokenClient = null;
 let accessToken = null;
 let expiresAt = 0;
 let pending = null;
+// true selepas peniaga tidak menanda petak Drive: permintaan seterusnya paksa skrin kebenaran dipapar semula.
+let driveDitolak = false;
+
+// Google kini membenarkan peniaga menyahtanda kebenaran satu per satu. Token tetap diberi walaupun
+// petak Drive tidak ditanda, jadi skop dalam respons perlu disemak.
+export function adaSkopDrive(scope) {
+  return String(scope || '').split(/\s+/).includes(SKOP_DRIVE);
+}
 
 function loadGis() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -52,7 +63,13 @@ export async function signIn({ interactive = true, hint } = {}) {
     tokenClient.callback = (resp) => {
       if (resp.error) {
         pending?.reject(new Error(resp.error_description || resp.error));
+      } else if (!adaSkopDrive(resp.scope)) {
+        driveDitolak = true;
+        accessToken = null;
+        expiresAt = 0;
+        pending?.reject(new TiadaKebenaranDrive(MESEJ_TIADA_DRIVE));
       } else {
+        driveDitolak = false;
         accessToken = resp.access_token;
         expiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000 - 60000;
         pending?.resolve(accessToken);
@@ -63,7 +80,8 @@ export async function signIn({ interactive = true, hint } = {}) {
       pending?.reject(new Error(err?.message || 'Log masuk dibatalkan.'));
       pending = null;
     };
-    tokenClient.requestAccessToken({ prompt: interactive ? 'select_account' : '', login_hint: hint });
+    const prompt = !interactive ? '' : driveDitolak ? 'consent' : 'select_account';
+    tokenClient.requestAccessToken({ prompt, login_hint: hint });
   });
 }
 
@@ -80,6 +98,16 @@ export function signOut() {
 }
 
 export class NeedsSignIn extends Error {}
+export class TiadaKebenaranDrive extends NeedsSignIn {}
+
+// Ralat 403 "Request had insufficient authentication scopes" daripada API Google.
+export function skopTidakCukup(j) {
+  const e = j?.error;
+  if (!e) return false;
+  const sebab = (e.details || []).some((d) => d?.reason === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT')
+    || (e.errors || []).some((d) => d?.reason === 'insufficientPermissions');
+  return sebab || /insufficient authentication scopes/i.test(e.message || '');
+}
 
 // Permintaan ke Google dengan token. Pulangkan Response yang berjaya, atau baling ralat.
 async function authFetch(url, { method = 'GET', query, headers = {}, body } = {}) {
@@ -96,10 +124,18 @@ async function authFetch(url, { method = 'GET', query, headers = {}, body } = {}
   }
   if (!res.ok) {
     let msg = `Ralat Google (${res.status})`;
+    let j = null;
     try {
-      const j = await res.json();
+      j = await res.json();
       if (j.error?.message) msg += `: ${j.error.message}`;
     } catch { /* abaikan */ }
+    if (res.status === 403 && skopTidakCukup(j)) {
+      // Token tanpa skop Drive (contohnya diberi sebelum semakan dalam signIn wujud).
+      accessToken = null;
+      expiresAt = 0;
+      driveDitolak = true;
+      throw new TiadaKebenaranDrive(MESEJ_TIADA_DRIVE);
+    }
     const e = new Error(msg);
     e.status = res.status;
     throw e;

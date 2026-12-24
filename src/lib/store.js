@@ -78,7 +78,7 @@ export async function init() {
     // Cuba sambung semula tanpa popup. Jika pelayar menghalang, peniaga akan nampak butang "Sambung semula".
     g.signIn({ interactive: false, hint: akaun.email })
       .then(() => scheduleSync(0))
-      .catch(() => setSync({ status: 'perlu-sambung' }));
+      .catch((e) => setSync({ status: 'perlu-sambung', message: e instanceof g.TiadaKebenaranDrive ? e.message : '' }));
   }
 }
 
@@ -104,7 +104,13 @@ export async function setupGoogle(namaKedai) {
 
 export async function reconnect() {
   const akaun = state.akaun;
-  await g.signIn({ interactive: true, hint: akaun?.email });
+  try {
+    await g.signIn({ interactive: true, hint: akaun?.email });
+  } catch (e) {
+    // Papar sebab sebenar (contohnya petak Drive tidak ditanda) pada butang "Sambung semula".
+    if (e instanceof g.TiadaKebenaranDrive) setSync({ status: 'perlu-sambung', message: e.message });
+    throw e;
+  }
   await syncNow();
 }
 
